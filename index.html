@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#08080f">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>StudyCore</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:      #08080f;
+      --bg2:     #0f0f1c;
+      --bg3:     #17172a;
+      --bg4:     #1e1e35;
+      --amber:   #f59e0b;
+      --amber2:  #78490a;
+      --text:    #dde4f0;
+      --dim:     #5a6280;
+      --green:   #34d399;
+      --blue:    #60a5fa;
+      --red:     #f87171;
+      --purple:  #c084fc;
+      --nav-h:   68px;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html, body { height:100%; overflow:hidden; }
+    body {
+      font-family:'Noto Sans KR',sans-serif;
+      background:var(--bg);
+      color:var(--text);
+      height:100dvh;
+    }
+    #app { height:100dvh; position:relative; }
+
+    /* ── Pages ── */
+    .page {
+      display:none;
+      position:absolute;
+      inset:0;
+      bottom:var(--nav-h);
+      overflow-y:auto;
+      padding:24px 18px 20px;
+      -webkit-overflow-scrolling:touch;
+    }
+    .page.active { display:block; }
+
+    /* ── Bottom Nav ── */
+    .bottom-nav {
+      position:absolute;
+      bottom:0; left:0; right:0;
+      height:var(--nav-h);
+      background:var(--bg2);
+      border-top:1px solid #ffffff0d;
+      display:flex;
+      align-items:center;
+      z-index:100;
+    }
+    .nav-btn {
+      flex:1; background:none; border:none;
+      color:var(--dim);
+      display:flex; flex-direction:column; align-items:center; gap:4px;
+      cursor:pointer; padding:10px 0;
+      transition:color .2s;
+      font-family:'Noto Sans KR',sans-serif;
+    }
+    .nav-btn.active { color:var(--amber); }
+    .nav-btn svg { width:22px; height:22px; }
+    .nav-label { font-size:10px; font-weight:500; }
+
+    /* ── HOME ── */
+    .home-header {
+      display:flex; justify-content:space-between; align-items:center;
+      margin-bottom:22px;
+    }
+    .day-badge {
+      display:inline-flex; align-items:center; gap:8px;
+      background:var(--bg3);
+      border:1px solid var(--amber2);
+      color:var(--amber);
+      font-size:13px; font-weight:700;
+      padding:7px 16px; border-radius:20px;
+    }
+    .pulse-dot {
+      width:7px; height:7px;
+      background:var(--amber); border-radius:50%;
+      animation:pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%,100%{opacity:1;transform:scale(1)}
+      50%{opacity:.4;transform:scale(.7)}
+    }
+    #clock {
+      font-family:'Space Mono',monospace;
+      font-size:15px; color:var(--dim);
+    }
+
+    /* current block card */
+    .cur-card {
+      background:var(--bg2);
+      border:1px solid #ffffff0a;
+      border-radius:22px;
+      padding:28px 24px;
+      margin-bottom:16px;
+      position:relative; overflow:hidden;
+    }
+    .cur-top-bar {
+      position:absolute; top:0; left:0; right:0; height:3px;
+    }
+    .block-label {
+      font-size:10px; font-weight:700; letter-spacing:2.5px;
+      text-transform:uppercase; color:var(--dim);
+      margin-bottom:8px;
+    }
+    .block-name {
+      font-size:30px; font-weight:700;
+      margin-bottom:4px; line-height:1.1;
+    }
+    .block-range {
+      font-family:'Space Mono',monospace;
+      font-size:12px; color:var(--dim);
+      margin-bottom:22px;
+    }
+    .timer-big {
+      font-family:'Space Mono',monospace;
+      font-size:60px; font-weight:700;
+      letter-spacing:-3px; line-height:1;
+      margin-bottom:18px;
+    }
+    .bar-wrap {
+      background:var(--bg3); border-radius:4px; height:5px; overflow:hidden;
+    }
+    .bar-fill {
+      height:100%; border-radius:4px;
+      transition:width 1s linear;
+    }
+
+    /* next blocks */
+    .section-label {
+      font-size:10px; font-weight:700; letter-spacing:2px;
+      text-transform:uppercase; color:var(--dim);
+      margin:20px 0 10px;
+    }
+    .next-card {
+      background:var(--bg2);
+      border:1px solid #ffffff08;
+      border-radius:14px;
+      padding:14px 18px;
+      display:flex; align-items:center; justify-content:space-between;
+      margin-bottom:8px;
+    }
+    .next-name { font-size:15px; font-weight:500; }
+    .next-meta {
+      font-family:'Space Mono',monospace;
+      font-size:12px; color:var(--dim);
+    }
+
+    /* rest day */
+    .rest-card {
+      background:var(--bg2);
+      border:1px solid #ffffff0a;
+      border-radius:22px;
+      padding:70px 24px;
+      text-align:center;
+    }
+    .rest-emoji { font-size:72px; margin-bottom:16px; }
+    .rest-title { font-size:28px; font-weight:700; margin-bottom:8px; }
+    .rest-sub { color:var(--dim); font-size:15px; line-height:1.6; }
+
+    /* out-of-schedule */
+    .offclock-card {
+      background:var(--bg2);
+      border:1px solid #ffffff0a;
+      border-radius:22px;
+      padding:50px 24px;
+      text-align:center;
+    }
+
+    /* ── SCHEDULE ── */
+    .sch-header {
+      display:flex; align-items:center; justify-content:space-between;
+      margin-bottom:20px;
+    }
+    .page-title { font-size:22px; font-weight:700; }
+    .tabs {
+      display:flex; background:var(--bg3);
+      border-radius:10px; padding:3px; gap:2px;
+    }
+    .tab {
+      background:none; border:none;
+      color:var(--dim);
+      font-family:'Noto Sans KR',sans-serif;
+      font-size:13px; font-weight:700;
+      padding:7px 16px; border-radius:8px;
+      cursor:pointer; transition:all .2s;
+    }
+    .tab.active { background:var(--amber); color:#000; }
+
+    .sch-row {
+      display:flex; align-items:center; gap:14px;
+      padding:13px 0;
+      border-bottom:1px solid #ffffff07;
+    }
+    .sch-row:last-child { border-bottom:none; }
+    .sch-time {
+      font-family:'Space Mono',monospace;
+      font-size:12px; color:var(--dim);
+      min-width:46px; text-align:right;
+    }
+    .dot {
+      width:9px; height:9px; border-radius:50%; flex-shrink:0;
+    }
+    .sch-name { flex:1; font-size:15px; font-weight:500; }
+    .sch-dur {
+      font-family:'Space Mono',monospace;
+      font-size:12px; color:var(--dim);
+    }
+    .now-badge {
+      font-size:9px; font-weight:700;
+      background:var(--amber); color:#000;
+      padding:2px 7px; border-radius:4px;
+      margin-left:8px;
+    }
+    .sch-row.is-now {
+      background:var(--bg3);
+      border-radius:12px;
+      padding:13px 12px;
+      margin:0 -12px;
+      border-bottom:none;
+    }
+
+    /* ── NOISE ── */
+    .noise-grid {
+      display:grid; grid-template-columns:1fr 1fr; gap:12px;
+      margin-bottom:28px;
+    }
+    .noise-card {
+      background:var(--bg2);
+      border:2px solid #ffffff08;
+      border-radius:18px;
+      padding:22px 16px;
+      text-align:center;
+      cursor:pointer;
+      transition:all .2s;
+    }
+    .noise-card.active {
+      border-color:var(--amber);
+      background:var(--bg3);
+    }
+    .noise-icon { font-size:34px; margin-bottom:10px; }
+    .noise-name { font-size:13px; font-weight:700; margin-bottom:4px; }
+    .noise-desc { font-size:11px; color:var(--dim); }
+
+    .vol-row {
+      display:flex; justify-content:space-between; align-items:center;
+      margin-bottom:10px;
+    }
+    .vol-label { font-size:13px; color:var(--dim); }
+    .vol-val { font-family:'Space Mono',monospace; font-size:13px; color:var(--amber); }
+    input[type=range] {
+      width:100%; -webkit-appearance:none;
+      height:6px; background:var(--bg3); border-radius:3px;
+      outline:none; margin-bottom:24px;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance:none;
+      width:22px; height:22px;
+      background:var(--amber); border-radius:50%; cursor:pointer;
+    }
+    .stop-btn {
+      width:100%; background:var(--bg3);
+      border:1px solid #ffffff10;
+      color:var(--text);
+      font-family:'Noto Sans KR',sans-serif;
+      font-size:15px; font-weight:500;
+      padding:17px; border-radius:14px;
+      cursor:pointer; transition:opacity .2s;
+    }
+    .stop-btn:active { opacity:.7; }
+
+    /* ── SETTINGS ── */
+    .settings-card {
+      background:var(--bg2);
+      border:1px solid #ffffff0a;
+      border-radius:18px;
+      overflow:hidden;
+      margin-bottom:16px;
+    }
+    .settings-row {
+      display:flex; align-items:center; justify-content:space-between;
+      padding:17px 20px;
+      border-bottom:1px solid #ffffff08;
+      cursor:pointer;
+    }
+    .settings-row:last-child { border-bottom:none; }
+    .settings-row-label { font-size:15px; font-weight:500; }
+    .settings-row-val { font-size:13px; color:var(--dim); }
+    .danger { color:var(--red); }
+    .settings-footer {
+      text-align:center; color:var(--dim);
+      font-size:12px; margin-top:48px;
+      line-height:1.8;
+    }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      display:none; position:fixed; inset:0;
+      background:#000000cc; z-index:200;
+      align-items:flex-end;
+    }
+    .modal-overlay.open { display:flex; }
+    .modal-sheet {
+      background:var(--bg2);
+      border-radius:24px 24px 0 0;
+      padding:28px 20px 36px;
+      width:100%;
+      max-height:85dvh;
+      overflow-y:auto;
+    }
+    .modal-title { font-size:18px; font-weight:700; margin-bottom:20px; }
+    .edit-row {
+      display:flex; gap:8px; align-items:center;
+      margin-bottom:10px;
+      background:var(--bg3);
+      padding:12px 14px; border-radius:12px;
+    }
+    .edit-name-inp {
+      flex:1; background:none; border:none;
+      color:var(--text);
+      font-family:'Noto Sans KR',sans-serif;
+      font-size:14px; outline:none;
+    }
+    .edit-time-inp {
+      background:var(--bg4);
+      border:1px solid #ffffff12;
+      color:var(--text);
+      font-family:'Space Mono',monospace;
+      font-size:12px; padding:6px 8px;
+      border-radius:8px; width:60px;
+      outline:none; text-align:center;
+    }
+    .arrow-sep { color:var(--dim); font-size:11px; }
+    .modal-save {
+      width:100%; margin-top:20px;
+      background:var(--amber); border:none;
+      color:#000;
+      font-family:'Noto Sans KR',sans-serif;
+      font-size:16px; font-weight:700;
+      padding:18px; border-radius:14px; cursor:pointer;
+    }
+    .modal-cancel {
+      width:100%; margin-top:10px;
+      background:none; border:none; color:var(--dim);
+      font-family:'Noto Sans KR',sans-serif;
+      font-size:15px; padding:12px; cursor:pointer;
+    }
+
+    ::-webkit-scrollbar { width:3px; }
+    ::-webkit-scrollbar-thumb { background:var(--bg3); border-radius:2px; }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ═══ HOME ═══ -->
+  <div class="page active" id="page-home">
+    <div class="home-header">
+      <div class="day-badge">
+        <div class="pulse-dot" id="pulse-dot"></div>
+        <span id="day-badge-txt">로딩 중</span>
+      </div>
+      <div id="clock">--:--:--</div>
+    </div>
+    <div id="home-content"></div>
+  </div>
+
+  <!-- ═══ SCHEDULE ═══ -->
+  <div class="page" id="page-schedule">
+    <div class="sch-header">
+      <div class="page-title">시간표</div>
+      <div class="tabs">
+        <button class="tab active" id="tab-A" onclick="setTab('A')">A데이</button>
+        <button class="tab" id="tab-B" onclick="setTab('B')">B데이</button>
+      </div>
+    </div>
+    <div id="sch-list"></div>
+  </div>
+
+  <!-- ═══ NOISE ═══ -->
+  <div class="page" id="page-noise">
+    <div class="page-title" style="margin-bottom:22px">집중 소음</div>
+    <div class="noise-grid">
+      <div class="noise-card" id="nc-white" onclick="pickNoise('white')">
+        <div class="noise-icon">🌫️</div>
+        <div class="noise-name">화이트 노이즈</div>
+        <div class="noise-desc">균일한 배경 소음</div>
+      </div>
+      <div class="noise-card" id="nc-brown" onclick="pickNoise('brown')">
+        <div class="noise-icon">🌊</div>
+        <div class="noise-name">브라운 노이즈</div>
+        <div class="noise-desc">깊고 따뜻한 소음</div>
+      </div>
+      <div class="noise-card" id="nc-pink" onclick="pickNoise('pink')">
+        <div class="noise-icon">🌸</div>
+        <div class="noise-name">핑크 노이즈</div>
+        <div class="noise-desc">자연스러운 소음</div>
+      </div>
+      <div class="noise-card" id="nc-rain" onclick="pickNoise('rain')">
+        <div class="noise-icon">🌧️</div>
+        <div class="noise-name">빗소리</div>
+        <div class="noise-desc">부드러운 빗소리</div>
+      </div>
+    </div>
+    <div class="vol-row">
+      <span class="vol-label">볼륨</span>
+      <span class="vol-val" id="vol-val">50%</span>
+    </div>
+    <input type="range" min="0" max="100" value="50" id="vol-slider" oninput="setVol(this.value)">
+    <button class="stop-btn" onclick="stopNoise()">⏹ &nbsp;정지</button>
+  </div>
+
+  <!-- ═══ SETTINGS ═══ -->
+  <div class="page" id="page-settings">
+    <div class="page-title" style="margin-bottom:22px">설정</div>
+    <div class="settings-card">
+      <div class="settings-row" onclick="openEdit('A')">
+        <span class="settings-row-label">A데이 시간표 편집</span>
+        <span class="settings-row-val">›</span>
+      </div>
+      <div class="settings-row" onclick="openEdit('B')">
+        <span class="settings-row-label">B데이 시간표 편집</span>
+        <span class="settings-row-val">›</span>
+      </div>
+    </div>
+    <div class="settings-card">
+      <div class="settings-row" onclick="requestNotif()">
+        <span class="settings-row-label">🔔 알림 권한 요청</span>
+        <span class="settings-row-val" id="notif-status">확인 중...</span>
+      </div>
+    </div>
+    <div class="settings-card">
+      <div class="settings-row" onclick="doReset()">
+        <span class="settings-row-label danger">기본값으로 초기화</span>
+        <span class="settings-row-val">↺</span>
+      </div>
+    </div>
+    <div class="settings-footer">
+      StudyCore v1.0<br>
+      <span style="font-family:'Space Mono',monospace;font-size:10px">made for you · 2028 수능 D-DAY</span>
+    </div>
+  </div>
+
+  <!-- ═══ BOTTOM NAV ═══ -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="go('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>
+        <polyline points="9,22 9,12 15,12 15,22"/>
+      </svg>
+      <span class="nav-label">홈</span>
+    </button>
+    <button class="nav-btn" onclick="go('schedule')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="4" width="18" height="18" rx="2"/>
+        <line x1="16" y1="2" x2="16" y2="6"/>
+        <line x1="8" y1="2" x2="8" y2="6"/>
+        <line x1="3" y1="10" x2="21" y2="10"/>
+      </svg>
+      <span class="nav-label">시간표</span>
+    </button>
+    <button class="nav-btn" onclick="go('noise')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M9 18V5l12-2v13"/>
+        <circle cx="6" cy="18" r="3"/>
+        <circle cx="18" cy="16" r="3"/>
+      </svg>
+      <span class="nav-label">소음</span>
+    </button>
+    <button class="nav-btn" onclick="go('settings')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
+      </svg>
+      <span class="nav-label">설정</span>
+    </button>
+  </nav>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal-sheet">
+    <div class="modal-title" id="modal-title"></div>
+    <div id="modal-body"></div>
+    <button class="modal-save" onclick="saveEdit()">저장</button>
+    <button class="modal-cancel" onclick="closeEdit()">취소</button>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════
+   DATA
+════════════════════════════════ */
+const DEFAULT = {
+  A:[
+    {name:'기상·준비',    start:'06:00',end:'07:00',type:'routine'},
+    {name:'수학 ①',       start:'07:00',end:'07:50',type:'study'},
+    {name:'휴식',          start:'07:50',end:'08:00',type:'break'},
+    {name:'국어',          start:'08:00',end:'08:50',type:'study'},
+    {name:'휴식',          start:'08:50',end:'09:00',type:'break'},
+    {name:'수학 ②',       start:'09:00',end:'09:50',type:'study'},
+    {name:'휴식',          start:'09:50',end:'10:00',type:'break'},
+    {name:'한국사',        start:'10:00',end:'10:50',type:'study'},
+    {name:'휴식',          start:'10:50',end:'11:00',type:'break'},
+    {name:'통합과학 ①',  start:'11:00',end:'11:50',type:'study'},
+    {name:'점심',          start:'11:50',end:'13:00',type:'meal'},
+    {name:'국어 2회차',   start:'13:00',end:'13:50',type:'study'},
+    {name:'휴식',          start:'13:50',end:'14:00',type:'break'},
+    {name:'영단어',        start:'14:00',end:'14:50',type:'study'},
+    {name:'자유',          start:'14:50',end:'16:00',type:'free'},
+    {name:'통합과학 ②',  start:'16:00',end:'16:50',type:'study'},
+    {name:'휴식',          start:'16:50',end:'17:00',type:'break'},
+    {name:'저녁',          start:'17:00',end:'19:00',type:'meal'},
+    {name:'운동',          start:'19:00',end:'20:00',type:'exercise'},
+    {name:'수학 복습',    start:'20:00',end:'20:50',type:'study'},
+    {name:'취침 준비',    start:'20:50',end:'21:00',type:'routine'},
+  ],
+  B:[
+    {name:'기상·준비',    start:'06:00',end:'07:00',type:'routine'},
+    {name:'수학 ①',       start:'07:00',end:'07:50',type:'study'},
+    {name:'휴식',          start:'07:50',end:'08:00',type:'break'},
+    {name:'영어',          start:'08:00',end:'08:50',type:'study'},
+    {name:'휴식',          start:'08:50',end:'09:00',type:'break'},
+    {name:'수학 ②',       start:'09:00',end:'09:50',type:'study'},
+    {name:'휴식',          start:'09:50',end:'10:00',type:'break'},
+    {name:'한국사',        start:'10:00',end:'10:50',type:'study'},
+    {name:'휴식',          start:'10:50',end:'11:00',type:'break'},
+    {name:'통합사회 ①',  start:'11:00',end:'11:50',type:'study'},
+    {name:'점심',          start:'11:50',end:'13:00',type:'meal'},
+    {name:'영어 2회차',   start:'13:00',end:'13:50',type:'study'},
+    {name:'휴식',          start:'13:50',end:'14:00',type:'break'},
+    {name:'영단어',        start:'14:00',end:'14:50',type:'study'},
+    {name:'자유',          start:'14:50',end:'16:00',type:'free'},
+    {name:'통합사회 ②',  start:'16:00',end:'16:50',type:'study'},
+    {name:'휴식',          start:'16:50',end:'17:00',type:'break'},
+    {name:'저녁',          start:'17:00',end:'19:00',type:'meal'},
+    {name:'운동',          start:'19:00',end:'20:00',type:'exercise'},
+    {name:'수학 복습',    start:'20:00',end:'20:50',type:'study'},
+    {name:'취침 준비',    start:'20:50',end:'21:00',type:'routine'},
+  ]
+};
+
+let sched = JSON.parse(localStorage.getItem('sc_sched')) || JSON.parse(JSON.stringify(DEFAULT));
+
+/* ════════════════════════════════
+   UTILS
+════════════════════════════════ */
+const toMins = t => { const [h,m]=t.split(':').map(Number); return h*60+m; };
+const durMins = b => toMins(b.end) - toMins(b.start);
+
+const TYPE_COLOR = {study:'#f59e0b',break:'#60a5fa',meal:'#34d399',exercise:'#f87171',free:'#c084fc',routine:'#5a6280'};
+const TYPE_KR    = {study:'공부',break:'휴식',meal:'식사',exercise:'운동',free:'자유',routine:'루틴'};
+const DAY_KR     = ['일','월','화','수','목','금','토'];
+
+function dayType() {
+  const d = new Date().getDay();
+  if(d===0) return 'rest';
+  return [1,3,5].includes(d) ? 'A' : 'B';
+}
+
+function curBlock(dt) {
+  if(dt==='rest') return null;
+  const s = sched[dt];
+  const now = new Date();
+  const cur = now.getHours()*60 + now.getMinutes();
+  for(let i=0;i<s.length;i++)
+    if(cur>=toMins(s[i].start) && cur<toMins(s[i].end))
+      return {b:s[i], i};
+  return null;
+}
+
+/* ════════════════════════════════
+   NAVIGATION
+════════════════════════════════ */
+const PAGES = ['home','schedule','noise','settings'];
+let curPage = 'home';
+
+function go(page) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('.nav-btn')[PAGES.indexOf(page)].classList.add('active');
+  curPage = page;
+  if(page==='schedule') renderSch(schTab);
+}
+
+/* ════════════════════════════════
+   HOME
+════════════════════════════════ */
+function renderHome() {
+  const dt = dayType();
+  const now = new Date();
+  const dayStr = `${['일','월','화','수','목','금','토'][now.getDay()]}요일`;
+  const dtStr = dt==='rest'?'휴식일':dt==='A'?'A데이':'B데이';
+
+  document.getElementById('day-badge-txt').textContent = `${dtStr} · ${dayStr}`;
+  document.getElementById('clock').textContent =
+    `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+
+  // pulse dot color
+  const pd = document.getElementById('pulse-dot');
+  pd.style.background = dt==='rest'?'#5a6280':dt==='A'?'#f59e0b':'#60a5fa';
+
+  const content = document.getElementById('home-content');
+
+  if(dt==='rest') {
+    content.innerHTML=`<div class="rest-card">
+      <div class="rest-emoji">😴</div>
+      <div class="rest-title">완전 휴식일</div>
+      <div class="rest-sub">오늘은 쉬어.<br>내일을 위한 에너지 충전.</div>
+    </div>`;
+    return;
+  }
+
+  const res = curBlock(dt);
+  const s = sched[dt];
+
+  if(!res) {
+    const cur = now.getHours()*60+now.getMinutes();
+    const before = cur < toMins(s[0].start);
+    content.innerHTML=`<div class="offclock-card">
+      <div style="font-size:48px;margin-bottom:14px">${before?'☀️':'🌙'}</div>
+      <div style="font-size:22px;font-weight:700;margin-bottom:8px">${before?'일과 시작 전':'일과 종료'}</div>
+      <div style="color:var(--dim);font-size:14px">${before?`${s[0].start} 시작 예정`:'잘 자! 내일도 파이팅.'}</div>
+    </div>`;
+    return;
+  }
+
+  const {b, i} = res;
+  const totalSecs = durMins(b)*60;
+  const elapsedSecs = (now.getHours()*3600+now.getMinutes()*60+now.getSeconds()) - (toMins(b.start)*60);
+  const remSecs = Math.max(0, totalSecs - elapsedSecs);
+  const progress = Math.min(100,(elapsedSecs/totalSecs)*100);
+  const color = TYPE_COLOR[b.type]||'#f59e0b';
+
+  const remM = Math.floor(remSecs/60);
+  const remS = remSecs%60;
+
+  let nextHTML = '';
+  for(let j=i+1;j<Math.min(i+3,s.length);j++) {
+    const nb=s[j];
+    nextHTML+=`<div class="next-card">
+      <div>
+        <div class="next-name">${nb.name}</div>
+        <div style="font-size:11px;color:var(--dim);margin-top:2px">${TYPE_KR[nb.type]||nb.type}</div>
+      </div>
+      <div class="next-meta">${nb.start} · ${durMins(nb)}분</div>
+    </div>`;
+  }
+
+  content.innerHTML=`
+    <div class="cur-card">
+      <div class="cur-top-bar" style="background:linear-gradient(90deg,${color},transparent)"></div>
+      <div class="block-label">${(TYPE_KR[b.type]||b.type).toUpperCase()}</div>
+      <div class="block-name">${b.name}</div>
+      <div class="block-range">${b.start} → ${b.end}</div>
+      <div class="timer-big" style="color:${color}">${pad(remM)}:${pad(remS)}</div>
+      <div class="bar-wrap">
+        <div class="bar-fill" style="width:${progress}%;background:linear-gradient(90deg,${color}60,${color})"></div>
+      </div>
+    </div>
+    ${nextHTML?`<div class="section-label">다음 일정</div>${nextHTML}`:''}
+  `;
+}
+
+function pad(n){return String(n).padStart(2,'0');}
+
+setInterval(()=>{ if(curPage==='home') renderHome(); checkBlockChange(); },1000);
+
+/* ════════════════════════════════
+   SCHEDULE
+════════════════════════════════ */
+let schTab = 'A';
+
+function setTab(t) {
+  schTab=t;
+  document.getElementById('tab-A').classList.toggle('active',t==='A');
+  document.getElementById('tab-B').classList.toggle('active',t==='B');
+  renderSch(t);
+}
+
+function renderSch(dt) {
+  const s = sched[dt];
+  const dt2 = dayType();
+  const cur = dt2===dt ? curBlock(dt) : null;
+  document.getElementById('sch-list').innerHTML = s.map((b,i)=>{
+    const isNow = cur && cur.i===i;
+    const color = TYPE_COLOR[b.type]||'#5a6280';
+    return `<div class="sch-row${isNow?' is-now':''}">
+      <div class="sch-time">${b.start}</div>
+      <div class="dot" style="background:${color}"></div>
+      <div class="sch-name">${b.name}${isNow?'<span class="now-badge">지금</span>':''}</div>
+      <div class="sch-dur">${durMins(b)}분</div>
+    </div>`;
+  }).join('');
+}
+
+/* ════════════════════════════════
+   NOISE
+════════════════════════════════ */
+let actx=null, nSrc=null, gainN=null, noiseVol=0.5;
+let whiteAudio=null;
+
+function makeNoise(type) {
+  if(actx){ try{nSrc&&nSrc.stop();}catch(e){} try{actx.close();}catch(e){} }
+  actx = new (window.AudioContext||window.webkitAudioContext)();
+  const rate = actx.sampleRate;
+  const buf = actx.createBuffer(1, 4*rate, rate);
+  const d = buf.getChannelData(0);
+
+  if(type==='brown'){
+    let last=0;
+    for(let i=0;i<d.length;i++){
+      const w=Math.random()*2-1;
+      d[i]=(last+0.02*w)/1.02; last=d[i]; d[i]*=3.5;
+    }
+  } else if(type==='pink'){
+    let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+    for(let i=0;i<d.length;i++){
+      const w=Math.random()*2-1;
+      b0=0.99886*b0+w*0.0555179; b1=0.99332*b1+w*0.0750759;
+      b2=0.96900*b2+w*0.1538520; b3=0.86650*b3+w*0.3104856;
+      b4=0.55000*b4+w*0.5329522; b5=-0.7616*b5-w*0.0168980;
+      d[i]=(b0+b1+b2+b3+b4+b5+b6+w*0.5362)*0.11;
+      b6=w*0.115926;
+    }
+  } else if(type==='rain'){
+    let last=0;
+    for(let i=0;i<d.length;i++){
+      const w=Math.random()*2-1;
+      d[i]=(last+0.012*w)/1.012; last=d[i]; d[i]*=6;
+      if(Math.random()<0.0008) d[i]+=(Math.random()-.5)*0.5;
+    }
+  }
+
+  nSrc=actx.createBufferSource();
+  nSrc.buffer=buf; nSrc.loop=true;
+  gainN=actx.createGain(); gainN.gain.value=noiseVol;
+  nSrc.connect(gainN); gainN.connect(actx.destination);
+  nSrc.start();
+}
+
+function pickNoise(type) {
+  stopNoise();
+  document.querySelectorAll('.noise-card').forEach(c=>c.classList.remove('active'));
+  document.getElementById('nc-'+type).classList.add('active');
+  if(type==='white') {
+    whiteAudio = new Audio('./white.mp3');
+    whiteAudio.loop = true;
+    whiteAudio.volume = noiseVol;
+    whiteAudio.play().catch(()=>{});
+  } else {
+    makeNoise(type);
+  }
+}
+
+function stopNoise() {
+  if(whiteAudio){ whiteAudio.pause(); whiteAudio.currentTime=0; whiteAudio=null; }
+  try{nSrc&&nSrc.stop();}catch(e){}
+  try{actx&&actx.close();}catch(e){}
+  nSrc=null; actx=null; gainN=null;
+  document.querySelectorAll('.noise-card').forEach(c=>c.classList.remove('active'));
+}
+
+function setVol(v) {
+  noiseVol=v/100;
+  document.getElementById('vol-val').textContent=v+'%';
+  if(gainN) gainN.gain.value=noiseVol;
+  if(whiteAudio) whiteAudio.volume=noiseVol;
+}
+
+/* ════════════════════════════════
+   EDIT MODAL
+════════════════════════════════ */
+let editDay='A', editCopy=[];
+
+function openEdit(day) {
+  editDay=day;
+  editCopy=JSON.parse(JSON.stringify(sched[day]));
+  document.getElementById('modal-title').textContent=`${day}데이 시간표 편집`;
+  document.getElementById('modal-body').innerHTML=editCopy.map((b,i)=>`
+    <div class="edit-row">
+      <div class="dot" style="background:${TYPE_COLOR[b.type]||'#5a6280'};flex-shrink:0"></div>
+      <input class="edit-name-inp" value="${b.name}" oninput="editCopy[${i}].name=this.value">
+      <input class="edit-time-inp" value="${b.start}" oninput="editCopy[${i}].start=this.value">
+      <span class="arrow-sep">→</span>
+      <input class="edit-time-inp" value="${b.end}" oninput="editCopy[${i}].end=this.value">
+    </div>`).join('');
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeEdit() {
+  document.getElementById('modal').classList.remove('open');
+}
+
+function saveEdit() {
+  sched[editDay]=editCopy;
+  localStorage.setItem('sc_sched',JSON.stringify(sched));
+  closeEdit();
+  if(curPage==='schedule') renderSch(schTab);
+}
+
+function doReset() {
+  if(confirm('시간표를 기본값으로 초기화할까요?')) {
+    sched=JSON.parse(JSON.stringify(DEFAULT));
+    localStorage.removeItem('sc_sched');
+    if(curPage==='schedule') renderSch(schTab);
+  }
+}
+
+document.getElementById('modal').addEventListener('click',e=>{
+  if(e.target===document.getElementById('modal')) closeEdit();
+});
+
+/* ════════════════════════════════
+   CHIME (Web Audio)
+════════════════════════════════ */
+function playChime(type) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const t = ctx.currentTime;
+    const seq = {
+      study:    [{f:523,s:0},{f:659,s:0.14},{f:784,s:0.28}],
+      break:    [{f:784,s:0},{f:523,s:0.22}],
+      meal:     [{f:440,s:0},{f:523,s:0.2}],
+      exercise: [{f:659,s:0},{f:784,s:0.1},{f:988,s:0.2}],
+      free:     [{f:659,s:0},{f:784,s:0.16}],
+      routine:  [{f:440,s:0}],
+    }[type] || [{f:523,s:0}];
+
+    seq.forEach(({f,s}) => {
+      const osc = ctx.createOscillator();
+      const g   = ctx.createGain();
+      osc.connect(g); g.connect(ctx.destination);
+      osc.type = 'sine'; osc.frequency.value = f;
+      g.gain.setValueAtTime(0, t+s);
+      g.gain.linearRampToValueAtTime(0.28, t+s+0.05);
+      g.gain.exponentialRampToValueAtTime(0.001, t+s+0.55);
+      osc.start(t+s); osc.stop(t+s+0.6);
+    });
+    setTimeout(()=>ctx.close(), 2500);
+  } catch(e) {}
+}
+
+/* ════════════════════════════════
+   NOTIFICATIONS
+════════════════════════════════ */
+function updateNotifStatus() {
+  const el = document.getElementById('notif-status');
+  if (!el) return;
+  if (!('Notification' in window)) { el.textContent = '미지원'; return; }
+  const map = { granted:'켜짐 ✓', denied:'차단됨 ✗', default:'꺼짐' };
+  el.textContent = map[Notification.permission] || '꺼짐';
+  el.style.color = Notification.permission === 'granted' ? 'var(--green)' :
+                   Notification.permission === 'denied'  ? 'var(--red)' : 'var(--dim)';
+}
+
+async function requestNotif() {
+  if (!('Notification' in window)) { alert('이 브라우저는 알림을 지원하지 않아.'); return; }
+  if (Notification.permission === 'denied') {
+    alert('알림이 차단됐어. 브라우저/안드로이드 설정에서 직접 허용해줘야 해.'); return;
+  }
+  await Notification.requestPermission();
+  updateNotifStatus();
+}
+
+function showNotif(title, body) {
+  if (Notification.permission !== 'granted') return;
+  try {
+    new Notification(title, {
+      body, icon:'./icon-192.png', badge:'./icon-192.png', silent: true
+    });
+  } catch(e) {}
+}
+
+/* ════════════════════════════════
+   BLOCK CHANGE DETECTION
+════════════════════════════════ */
+let _lastIdx  = null;
+let _lastDay  = null;
+let _initialized = false;
+
+const NOTIF_MSG = {
+  study:    (b) => ({ title:`📚 ${b.name} 시작!`,    body:`${durMins(b)}분 집중해봐.` }),
+  break:    (b) => ({ title:`☕ 휴식 시간`,           body:`${durMins(b)}분 쉬어. 잘 했어!` }),
+  meal:     (b) => ({ title:`🍚 ${b.name}`,           body:'밥 먹을 시간이야!' }),
+  exercise: ()  => ({ title:`💪 운동 시간`,           body:'몸 좀 움직여!' }),
+  free:     (b) => ({ title:`🎮 자유 시간`,           body:`${durMins(b)}분 자유!` }),
+  routine:  (b) => ({ title:`⏰ ${b.name}`,           body:'' }),
+};
+
+function checkBlockChange() {
+  const dt  = dayType();
+  const res = curBlock(dt);
+  const idx = res ? res.i : -1;
+
+  if (!_initialized) { _lastIdx = idx; _lastDay = dt; _initialized = true; return; }
+  if (_lastDay !== dt || _lastIdx !== idx) {
+    if (res) {
+      const b   = res.b;
+      const fn  = NOTIF_MSG[b.type] || ((b)=>({title:b.name, body:''}));
+      const msg = fn(b);
+      showNotif(msg.title, msg.body);
+      playChime(b.type);
+    }
+    _lastIdx = idx;
+    _lastDay = dt;
+  }
+}
+
+/* ════════════════════════════════
+   INIT
+════════════════════════════════ */
+renderHome();
+renderSch('A');
+updateNotifStatus();
+
+if('serviceWorker' in navigator)
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
